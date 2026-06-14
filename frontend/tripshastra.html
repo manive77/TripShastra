@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TripShastra — AI Trip Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="tripshastra.css" />
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="tripshastra-logo.svg" download="TripShastra-Logo.svg" style="display:flex;align-items:center;text-decoration:none;" title="Download logo">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" width="154" height="40" aria-label="TripShastra">
+      <defs>
+        <linearGradient id="iconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#635BFF"/>
+          <stop offset="100%" stop-color="#A78BFA"/>
+        </linearGradient>
+        <linearGradient id="textGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#635BFF"/>
+          <stop offset="100%" stop-color="#A78BFA"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="52" height="52" rx="14" fill="url(#iconGrad)"/>
+      <path d="M 28 11 L 33 27 L 28 23 L 23 27 Z" fill="white"/>
+      <path d="M 28 45 L 33 29 L 28 33 L 23 29 Z" fill="white" fill-opacity="0.55"/>
+      <path d="M 45 28 L 29 23 L 33 28 L 29 33 Z" fill="white" fill-opacity="0.75"/>
+      <path d="M 11 28 L 27 23 L 23 28 L 27 33 Z" fill="white" fill-opacity="0.75"/>
+      <circle cx="28" cy="28" r="3.5" fill="white"/>
+      <circle cx="28" cy="28" r="1.8" fill="url(#iconGrad)"/>
+      <text x="66" y="36" font-family="'Plus Jakarta Sans','Segoe UI',sans-serif" font-size="22" font-weight="500" fill="#12113A">Trip</text>
+      <text x="103" y="36" font-family="'Plus Jakarta Sans','Segoe UI',sans-serif" font-size="22" font-weight="800" letter-spacing="-0.4" fill="url(#textGrad)">Shastra</text>
+    </svg>
+  </a>
+  <div class="nav-pill">
+    <div class="pulse-dot"></div>
+    AI Agents Live
+  </div>
+</nav>
+
+<!-- ════════════════ FORM SCREEN ════════════════ -->
+<div id="form-screen">
+  <div class="hero-wrap">
+    <div class="hero-orb orb1"></div>
+    <div class="hero-orb orb2"></div>
+    <div class="hero-orb orb3"></div>
+    <div class="hero-inner">
+      <div class="hero-eyebrow">✦ Powered by <span>AI Agents</span></div>
+      <h1 style="color:#fff;">Your dream trip,<br>planned in seconds</h1>
+      <p class="hero-sub">Tell us where you want to go. Our AI agents will find the best places, hotels, flights, and cabs — tailored just for you.</p>
+    </div>
+  </div>
+
+  <div class="form-card-wrap">
+    <div class="form-card">
+      <div class="form-card-header">
+        <div class="form-card-title">
+          <div class="icon">✏️</div>
+          Trip details
+        </div>
+        <div class="step-pills">
+          <div class="step-pill active"></div>
+          <div class="step-pill active"></div>
+          <div class="step-pill active"></div>
+          <div class="step-pill"></div>
+        </div>
+      </div>
+
+      <div class="form-body">
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>From</label>
+            <div class="input-wrap">
+              <span class="input-icon">🛫</span>
+              <input type="text" id="origin" placeholder="Origin city" value="Mumbai" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>To</label>
+            <div class="input-wrap">
+              <span class="input-icon">📍</span>
+              <input type="text" id="destination" placeholder="Destination" value="Goa" />
+            </div>
+          </div>
+
+          <div class="form-group full">
+            <label>Travel dates</label>
+            <div class="date-row">
+              <div class="input-wrap">
+                <span class="input-icon">📅</span>
+                <input type="date" id="date-from" value="2026-06-20" />
+              </div>
+              <div class="date-arrow">→</div>
+              <div class="input-wrap">
+                <span class="input-icon">📅</span>
+                <input type="date" id="date-to" value="2026-06-25" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Travelers</label>
+            <div class="input-wrap">
+              <span class="input-icon">👤</span>
+              <input type="number" id="travelers" min="1" max="20" value="2" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Hotel preference</label>
+            <div class="input-wrap">
+              <span class="input-icon">🏨</span>
+              <select id="hotel-pref" class="no-icon" style="padding-left:38px">
+                <option value="budget">Budget</option>
+                <option value="3star" selected>3-star</option>
+                <option value="4star">4-star</option>
+                <option value="luxury">Luxury</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group full">
+            <label>Budget per person</label>
+            <div style="padding: 4px 4px 0">
+              <div class="budget-header">
+                <span style="font-size:13px;color:var(--text2);font-weight:600">Range</span>
+                <div class="budget-range-label" id="budget-display">₹15K – ₹50K</div>
+              </div>
+              <div class="dual-slider-track" id="slider-track">
+                <div class="dual-slider-fill" id="slider-fill"></div>
+                <input type="range" class="slider-abs" id="budget-min" min="5000" max="100000" step="1000" value="15000" />
+                <input type="range" class="slider-abs" id="budget-max" min="5000" max="100000" step="1000" value="50000" />
+              </div>
+              <div class="slider-ticks"><span>₹5K</span><span>₹25K</span><span>₹50K</span><span>₹75K</span><span>₹1L</span></div>
+            </div>
+          </div>
+
+          <div class="form-group full">
+            <label>Interests</label>
+            <div class="chips" id="interests-chips">
+              <span class="chip active" data-val="Beach"><span class="chip-em">🏖</span> Beach</span>
+              <span class="chip" data-val="Culture"><span class="chip-em">🏛</span> Culture</span>
+              <span class="chip active" data-val="Food"><span class="chip-em">🍜</span> Food</span>
+              <span class="chip" data-val="Adventure"><span class="chip-em">🧗</span> Adventure</span>
+              <span class="chip" data-val="Nightlife"><span class="chip-em">🎶</span> Nightlife</span>
+              <span class="chip" data-val="Shopping"><span class="chip-em">🛍</span> Shopping</span>
+              <span class="chip" data-val="Nature"><span class="chip-em">🌿</span> Nature</span>
+              <span class="chip" data-val="Spiritual"><span class="chip-em">🕌</span> Spiritual</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="form-footer">
+        <div class="form-footer-note">🔒 Your data is private and never shared.</div>
+        <button class="btn-plan" id="plan-btn">✨ Plan my trip</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ LOADING SCREEN ════════════════ -->
+<div id="loading-screen">
+  <div class="loading-top">
+    <div class="loading-icon">🤖</div>
+    <h2>AI agents are on it…</h2>
+    <p>Building your personalised trip plan in real-time.</p>
+  </div>
+  <div class="agent-list">
+    <div class="agent-row" id="agent-places">
+      <div class="agent-icon places">🗺️</div>
+      <div class="agent-text">
+        <div class="agent-name">Places Agent</div>
+        <div class="agent-sub" id="sub-places">Finding top attractions &amp; experiences…</div>
+        <div class="agent-track"><div class="agent-fill" id="pb-places"></div></div>
+      </div>
+      <div class="agent-badge" id="si-places">⏳</div>
+    </div>
+    <div class="agent-row" id="agent-hotels">
+      <div class="agent-icon hotels">🏨</div>
+      <div class="agent-text">
+        <div class="agent-name">Hotels Agent</div>
+        <div class="agent-sub" id="sub-hotels">Searching availability &amp; prices…</div>
+        <div class="agent-track"><div class="agent-fill" id="pb-hotels"></div></div>
+      </div>
+      <div class="agent-badge" id="si-hotels">⏳</div>
+    </div>
+    <div class="agent-row" id="agent-flights">
+      <div class="agent-icon flights">✈️</div>
+      <div class="agent-text">
+        <div class="agent-name">Flights Agent</div>
+        <div class="agent-sub" id="sub-flights">Scanning fares for best deals…</div>
+        <div class="agent-track"><div class="agent-fill" id="pb-flights"></div></div>
+      </div>
+      <div class="agent-badge" id="si-flights">⏳</div>
+    </div>
+    <div class="agent-row" id="agent-cabs">
+      <div class="agent-icon cabs">🚕</div>
+      <div class="agent-text">
+        <div class="agent-name">Transport Agent</div>
+        <div class="agent-sub" id="sub-cabs">Estimating local transfer options…</div>
+        <div class="agent-track"><div class="agent-fill" id="pb-cabs"></div></div>
+      </div>
+      <div class="agent-badge" id="si-cabs">⏳</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ RESULTS SCREEN ════════════════ -->
+<div id="results-screen">
+  <div class="res-topbar">
+    <div>
+      <div class="res-title">Trip to <span id="res-dest">Goa</span> ✈️</div>
+      <div class="res-meta" id="res-meta">2 travelers · Jun 20 – Jun 25 · ₹15K–₹50K/person</div>
+    </div>
+    <button class="btn-back" id="back-btn">← New search</button>
+  </div>
+
+  <div class="summary-row">
+    <div class="summary-card">
+      <div class="sc-label">Destination</div>
+      <div class="sc-val" id="s-dest">Goa</div>
+    </div>
+    <div class="summary-card">
+      <div class="sc-label">Dates</div>
+      <div class="sc-val" id="s-dates">Jun 20–25</div>
+    </div>
+    <div class="summary-card">
+      <div class="sc-label">Travelers</div>
+      <div class="sc-val" id="s-travelers">2 people</div>
+    </div>
+    <div class="summary-card">
+      <div class="sc-label">Hotel from</div>
+      <div class="sc-val" id="s-hotel">₹3,200</div>
+      <div class="sc-sub">per night</div>
+    </div>
+    <div class="summary-card">
+      <div class="sc-label">Flight from</div>
+      <div class="sc-val" id="s-flight">₹3,900</div>
+      <div class="sc-sub">per person</div>
+    </div>
+  </div>
+
+  <div id="error-card" class="error-card">
+    <h3>Couldn't fetch results</h3>
+    <p id="error-msg">Something went wrong. Please try again.</p>
+  </div>
+
+  <div class="tabs-bar">
+    <button class="tab-btn active" data-tab="places">🗺 Places <span class="tab-count" id="cnt-places">0</span></button>
+    <button class="tab-btn" data-tab="hotels">🏨 Hotels <span class="tab-count" id="cnt-hotels">0</span></button>
+    <button class="tab-btn" data-tab="flights">✈️ Flights <span class="tab-count" id="cnt-flights">0</span></button>
+    <button class="tab-btn" data-tab="cabs">🚕 Cabs <span class="tab-count" id="cnt-cabs">0</span></button>
+  </div>
+
+  <div id="panel-places" class="tab-panel active">
+    <div class="places-grid" id="places-grid"></div>
+  </div>
+  <div id="panel-hotels" class="tab-panel">
+    <div class="hotels-list" id="hotels-list"></div>
+  </div>
+  <div id="panel-flights" class="tab-panel">
+    <div class="flights-list" id="flights-list"></div>
+  </div>
+  <div id="panel-cabs" class="tab-panel">
+    <div class="cabs-grid" id="cabs-grid"></div>
+  </div>
+</div>
+
+<script src="tripshastra.js"></script>
+</body>
+</html>
