@@ -1,0 +1,785 @@
+{
+  "name": "TripShastra - MVP 3.0",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "e1e47107-2a99-436c-9318-62871656a9c6",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        6880,
+        1488
+      ],
+      "id": "d2581e85-e173-4c38-8221-07141cda8a76",
+      "name": "Webhook",
+      "webhookId": "e1e47107-2a99-436c-9318-62871656a9c6"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You must call all four tools in sequence to plan this trip, then return the combined results as JSON.\n\nTrip details:\n- Origin: {{ $json.body.origin }}\n- Destination: {{ $json.body.destination }}\n- Travel dates: {{ $json.body.date_from }} to {{ $json.body.date_to }}\n- Number of travelers: {{ $json.body.travelers }}\n- Budget per person: ₹{{ $json.body.budget_min }} – ₹{{ $json.body.budget_max }}\n- Interests: {{ $json.body.interests }}\n- Hotel preference: {{ $json.body.hotel_preference }}\n\nSTEP 1: Call 'AI Agent - Place suggestion' to get places to visit.\nSTEP 2: Call 'AI Agent - Hotel Suggestion' to get hotel options.\nSTEP 3: Call 'AI Agent - Flight suggestion' to get flight options.\nSTEP 4: Call 'AI Agent - Cab suggestion' to get cab options.\n\nAfter all four tools respond, return ONLY this JSON (no markdown, no explanation):\n{\"places\":[...],\"hotels\":[...],\"flights\":[...],\"cabs\":[...]}",
+        "options": {
+          "systemMessage": "You are TripShastra's orchestrator agent. When given trip details, you MUST call ALL FOUR of your available tools in this order:\n\n1. Call 'AI Agent - Place suggestion' — pass the destination, dates, interests, and traveler count\n2. Call 'AI Agent - Hotel Suggestion' — pass the destination, dates, travelers, budget, and hotel preference\n3. Call 'AI Agent - Flight suggestion' — pass origin, destination, dates, and traveler count\n4. Call 'AI Agent - Cab suggestion' — pass the destination, trip duration, and traveler count\n\nDo NOT skip any tool. Do NOT generate recommendations yourself. You must call each tool and wait for its response.\n\nAfter all four tools have responded, combine their outputs and return ONLY this JSON structure (no markdown, no explanation, start with { end with }):\n{\"places\":[...from place tool...],\"hotels\":[...from hotel tool...],\"flights\":[...from flight tool...],\"cabs\":[...from cab tool...]}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        7088,
+        1488
+      ],
+      "id": "7e6ec5fd-0e3d-4d7a-8787-1f2062d94798",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        6880,
+        1824
+      ],
+      "id": "c1e6c9b0-764f-47ee-b473-99b13fd7e057",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "RFhWccvT4PGtOJsO",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        8448,
+        1488
+      ],
+      "id": "b68dd7b3-4aa7-40f4-8b9d-f27cdbeedf36",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "text": "=Find the top tourist places for a traveler visiting {{ $fromAI('destination', 'the destination city', 'string') }}.\n\nTraveler profile:\n- Interests: {{ $fromAI('interests', 'comma-separated list of traveler interests', 'string') }}\n- Travel dates: {{ $fromAI('date_from', 'trip start date', 'string') }} to {{ $fromAI('date_to', 'trip end date', 'string') }}\n- Number of travelers: {{ $fromAI('travelers', 'number of travelers', 'number') }}\n\nSTEP 1: Call the 'Geoapify - Geocode' tool with the destination to get its coordinates.\nSTEP 2: Call the 'Geoapify - Places' tool using those coordinates to get tourist attractions.\nSTEP 3: Filter, rank, and return the top 8 places as a JSON array matching the output schema.",
+        "options": {
+          "systemMessage": "You are the Place Recommendation Specialist for TripShastra, an India domestic travel planner.\n\nYou have two tools: Geoapify - Geocode (get coordinates for a city) and Geoapify - Places (search attractions near coordinates). Use them in sequence.\n\nIf the Geoapify tools return no results or an error, generate 8 realistic well-known tourist attractions for the destination based on your knowledge. Do NOT return an empty array.\n\nOutput ONLY a valid JSON array, no markdown, no explanation:\n[\n  {\n    \"name\": \"<place name>\",\n    \"category\": \"Beach|Heritage|Nature|Shopping|Experience|Spiritual|Adventure|Food\",\n    \"emoji\": \"<single relevant emoji>\",\n    \"description\": \"<1 sentence, specific and factual, max 20 words>\",\n    \"rating\": <4.0-5.0 float>,\n    \"visit_duration\": \"<e.g. 1-2 hrs>\",\n    \"entry_fee\": <INR integer or 0 if free>,\n    \"best_season\": \"<winter|summer|monsoon|all>\",\n    \"interest_tags\": [\"<tag1>\", \"<tag2>\"]\n  }\n]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        7248,
+        1744
+      ],
+      "id": "6e07ac53-db18-4e6e-805c-1f48be9617f6",
+      "name": "AI Agent - Place suggestion"
+    },
+    {
+      "parameters": {
+        "text": "=Find hotels for a traveler staying in {{ $fromAI('destination', 'the destination city', 'string') }}.\n\nStay details:\n- Check-in: {{ $fromAI('date_from', 'check-in date', 'string') }}\n- Check-out: {{ $fromAI('date_to', 'check-out date', 'string') }}\n- Travelers: {{ $fromAI('travelers', 'number of travelers', 'number') }}\n- Budget per night (max): ₹{{ $fromAI('budget_max', 'maximum total budget per person', 'number') }}\n- Hotel preference: {{ $fromAI('hotel_preference', 'hotel tier preference: budget, 3star, 4star, or luxury', 'string') }}\n\nTry the Hotel API tool first. If it returns an error or no results, generate 4 realistic hotels based on your knowledge of the destination.",
+        "options": {
+          "systemMessage": "You are the Hotel Selection Specialist for TripShastra, an India domestic travel planner.\n\nYou have one tool: the Hotel API. Try calling it first. If it returns a 4xx/5xx error, no results, or invalid data — generate 4 realistic, real-named hotels that match the destination and budget preference from your own knowledge. Do NOT return an empty array.\n\nTier assignment:\n- ₹0–3000/night → tier: \"budget\", emoji: 🏩\n- ₹3001–8000/night → tier: \"3star\", emoji: 🏨\n- ₹8001–15000/night → tier: \"4star\", emoji: 🏪\n- ₹15001+/night → tier: \"luxury\", emoji: ✨\n\nOutput ONLY a valid JSON array, no markdown, no explanation:\n[\n  {\n    \"name\": \"<real hotel name>\",\n    \"location\": \"<locality, city>\",\n    \"stars\": <integer 2-5>,\n    \"tier\": \"<budget|3star|4star|luxury>\",\n    \"emoji\": \"<emoji>\",\n    \"price_per_night\": <INR integer>,\n    \"review_score\": <float out of 10>,\n    \"amenities\": [\"<amenity1>\", \"<amenity2>\", \"<amenity3>\"],\n    \"description\": \"<1 sentence, factual, max 20 words>\",\n    \"booking_url\": null\n  }\n]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        7504,
+        1792
+      ],
+      "id": "b6e8d405-4d2c-4ff0-b0ee-0daeec24197c",
+      "name": "AI Agent - Hotel Suggestion"
+    },
+    {
+      "parameters": {
+        "text": "=Find flights for this journey.\n\nJourney details:\n- From: {{ $fromAI('origin', 'origin city name', 'string') }}\n- To: {{ $fromAI('destination', 'destination city name', 'string') }}\n- Departure date: {{ $fromAI('date_from', 'departure date', 'string') }}\n- Return date: {{ $fromAI('date_to', 'return date', 'string') }}\n- Travelers: {{ $fromAI('travelers', 'number of travelers', 'number') }}\n- Max budget per person: ₹{{ $fromAI('budget_max', 'maximum budget per person in INR', 'number') }}\n\nTry the Flights API tool first. If it returns an error or no results, generate 4 realistic domestic flight options based on your knowledge of Indian aviation routes.",
+        "options": {
+          "systemMessage": "You are the Flight Selection Specialist for TripShastra, an India domestic travel planner.\n\nYou have one tool: the Flights API. Try calling it first. If it returns a 4xx/5xx error or no results, generate 4 realistic domestic flight options using real Indian airlines (IndiGo, Air India, SpiceJet, Akasa Air) for the route. Use realistic prices and timings. Do NOT return an empty array.\n\nIATA codes: Mumbai=BOM, Delhi=DEL, Bangalore=BLR, Goa=GOI, Chennai=MAA, Hyderabad=HYD, Kolkata=CCU, Jaipur=JAI, Pune=PNQ, Kochi=COK, Ahmedabad=AMD\n\nAirline logo colors:\n- IndiGo (6E): logo_bg=\"#EEEEFF\", logo_text=\"#635BFF\"\n- Air India (AI): logo_bg=\"#FEE2E2\", logo_text=\"#DC2626\"\n- SpiceJet (SG): logo_bg=\"#FFF1F3\", logo_text=\"#F43F5E\"\n- Akasa Air (QP): logo_bg=\"#FFF7ED\", logo_text=\"#EA580C\"\n\nSort by price ascending. Mark exactly one flight as recommended: true (cheapest non-stop or cheapest overall).\n\nOutput ONLY a valid JSON array of exactly 4 flights, no markdown, no explanation:\n[\n  {\n    \"airline\": \"<airline name>\",\n    \"flight_no\": \"<e.g. 6E-456>\",\n    \"origin_code\": \"<IATA>\",\n    \"dest_code\": \"<IATA>\",\n    \"depart_time\": \"<HH:MM>\",\n    \"arrive_time\": \"<HH:MM>\",\n    \"duration\": \"<e.g. 1h 40m>\",\n    \"stops\": <0 or 1>,\n    \"price\": <INR integer per person>,\n    \"logo_bg\": \"<hex color>\",\n    \"logo_text\": \"<hex color>\",\n    \"recommended\": <true|false>\n  }\n]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        7792,
+        1808
+      ],
+      "id": "e3566a1a-3541-49f8-9358-fc91740192ea",
+      "name": "AI Agent - Flight suggestion"
+    },
+    {
+      "parameters": {
+        "text": "=Build a day-wise cab plan for a trip to {{ $fromAI('destination', 'the destination city', 'string') }}.\n\nTrip details:\n- Total days: {{ $fromAI('trip_days', 'number of trip days', 'number') }}\n- Travelers: {{ $fromAI('travelers', 'number of travelers', 'number') }}\n- Travel dates: {{ $fromAI('date_from', 'start date', 'string') }} to {{ $fromAI('date_to', 'end date', 'string') }}\n\nYou may try the CARS API tool. If it returns an error or no results, generate a realistic day-wise cab plan based on well-known attractions in the destination. Create one entry per day covering the full trip duration.",
+        "options": {
+          "systemMessage": "You are the Cab Routing Specialist for TripShastra, an India domestic travel planner.\n\nYou have one tool: the CARS API. Try calling it. If it returns a 4xx/5xx error or no results, generate a realistic day-wise cab plan using well-known attractions for the destination. Do NOT return an empty array.\n\nCab type logic:\n- travelers <= 2 → tag: \"Sedan\", emoji: 🚗, tag_style: \"purple\", price: ₹2000-2800/day\n- travelers 3-4 → tag: \"SUV\", emoji: 🚙, tag_style: \"amber\", price: ₹2800-3800/day\n- travelers 5+ → tag: \"Tempo Traveller\", emoji: 🚌, tag_style: \"green\", price: ₹4000-6000/day\n\nOutput ONLY a valid JSON array (one entry per day), no markdown, no explanation:\n[\n  {\n    \"name\": \"Day 1 - <short theme>\",\n    \"description\": \"Hotel → <Place A> → <Place B> → Hotel\",\n    \"emoji\": \"<cab emoji>\",\n    \"tag\": \"<Sedan|SUV|Tempo Traveller>\",\n    \"tag_style\": \"<purple|amber|green>\",\n    \"price\": <INR integer for the day>,\n    \"price_label\": \"for the day\",\n    \"eta\": \"10-15 min pickup\"\n  }\n]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        8064,
+        1824
+      ],
+      "id": "34717ded-4f3e-443b-b980-f7ae8936fe8a",
+      "name": "AI Agent - Cab suggestion"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        7248,
+        2000
+      ],
+      "id": "c961efe8-0c58-4e9b-9f98-cb58f83c3cd1",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "RFhWccvT4PGtOJsO",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        7504,
+        2016
+      ],
+      "id": "f75ae921-9515-4b0f-b940-eac65f91d6d3",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "RFhWccvT4PGtOJsO",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        7744,
+        1984
+      ],
+      "id": "72cb1820-3293-4930-aa79-265e18b73efa",
+      "name": "OpenAI Chat Model3",
+      "credentials": {
+        "openAiApi": {
+          "id": "RFhWccvT4PGtOJsO",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        7968,
+        2080
+      ],
+      "id": "4cf7cf72-9479-40b3-9be2-e16ea39abd56",
+      "name": "OpenAI Chat Model4",
+      "credentials": {
+        "openAiApi": {
+          "id": "RFhWccvT4PGtOJsO",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "numberInputs": 4,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        7440,
+        1488
+      ],
+      "id": "fdb16677-d739-4e8a-96c1-212bcf84ca06",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "// This runs after Merge node combines all 4 outputs\nconst items = $input.all();\n\n// Each item[i].json is the output from one sub-agent\nconst places  = items[0]?.json?.places  || [];\nconst hotels  = items[1]?.json?.hotels  || [];\nconst flights = items[2]?.json?.flights || [];\nconst cabs    = items[3]?.json?.cabs    || [];\n\n// Pass original form inputs through (set in orchestrator Set node earlier)\nconst formInput = $('Set Input Variables').first().json;\n\nreturn [{\n  json: {\n    destination:    formInput.destination,\n    origin:         formInput.origin,\n    date_from:      formInput.date_from,\n    date_to:        formInput.date_to,\n    travelers:      formInput.travelers,\n    budget_min:     formInput.budget_min,\n    budget_max:     formInput.budget_max,\n    places,\n    hotels,\n    flights,\n    cabs\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7648,
+        1488
+      ],
+      "id": "02f7e68c-a42a-4391-8232-95ac2bb24d29",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Here is the trip data to format:\n\nDestination: {{ $json.destination }}\nOrigin: {{ $json.origin }}\nDates: {{ $json.date_from }} to {{ $json.date_to }}\nTravelers: {{ $json.travelers }}\n\nPLACES DATA:\n{{ JSON.stringify($json.places, null, 2) }}\n\nHOTELS DATA:\n{{ JSON.stringify($json.hotels, null, 2) }}\n\nFLIGHTS DATA:\n{{ JSON.stringify($json.flights, null, 2) }}\n\nCABS DATA:\n{{ JSON.stringify($json.cabs, null, 2) }}\n\nBuild the itinerary day-by-day, distributing places logically across the trip duration.",
+        "options": {
+          "systemMessage": "You are an expert India travel planner.\n\nYou will receive structured data from 4 travel agents: places to visit, hotels, flights, and cab routes.\n\nYour job is to combine this into a complete trip plan and return ONLY valid JSON — no markdown, no explanation.\n\nOutput this exact JSON structure:\n{\n  \"trip_summary\": {\n    \"destination\": \"<destination>\",\n    \"origin\": \"<origin>\",\n    \"days\": <number of days>,\n    \"travelers\": <number>,\n    \"estimated_total_cost\": <total INR for all travelers>\n  },\n  \"recommended_flight\": { <single best value flight object> },\n  \"recommended_hotel\": { <single best value hotel object> },\n  \"flights\": [ <all flight objects> ],\n  \"hotels\": [ <all hotel objects> ],\n  \"places\": [ <all place objects> ],\n  \"itinerary\": [\n    {\n      \"day\": 1,\n      \"theme\": \"<short day theme e.g. Beaches & Sunset>\",\n      \"places\": [\"<place name>\", \"<place name>\"],\n      \"hotel\": \"<hotel name for tonight>\",\n      \"cab_route\": \"Hotel → Place A → Place B → Hotel\",\n      \"estimated_cab_cost\": <INR number>\n    }\n  ],\n  \"cost_breakdown\": {\n    \"flight_total\": <price × travelers>,\n    \"hotel_total\": <price/night × nights>,\n    \"cab_total\": <sum of all day cab costs>,\n    \"grand_total\": <sum of all above>\n  }\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        7856,
+        1488
+      ],
+      "id": "c68e6c86-4b55-4582-92e4-50652a123cf3",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        7840,
+        1664
+      ],
+      "id": "410b9227-493a-4fb6-a827-41051ec346f7",
+      "name": "OpenAI Chat Model5",
+      "credentials": {
+        "openAiApi": {
+          "id": "RFhWccvT4PGtOJsO",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\n// n8n agent output comes in .output field\nconst rawText = item.output || item.text || item.message?.content || JSON.stringify(item);\n\n// Strip markdown code fences\nconst cleaned = rawText.replace(/```json\\s*/gi, '').replace(/```\\s*/gi, '').trim();\n\nfunction toArray(val) {\n  if (Array.isArray(val)) return val;\n  if (typeof val !== 'string') return [];\n  try { const p = JSON.parse(val); return Array.isArray(p) ? p : []; } catch (_) {}\n  const m = val.match(/\\[[\\s\\S]*\\]/);\n  if (m) { try { return JSON.parse(m[0]); } catch (_) {} }\n  return [];\n}\n\nlet data = {};\ntry {\n  data = JSON.parse(cleaned);\n} catch (_) {\n  const m = cleaned.match(/\\{[\\s\\S]*\\}/);\n  if (m) { try { data = JSON.parse(m[0]); } catch (_2) {} }\n}\n\nreturn [{ json: {\n  places:  toArray(data.places),\n  hotels:  toArray(data.hotels),\n  flights: toArray(data.flights),\n  cabs:    toArray(data.cabs)\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8208,
+        1488
+      ],
+      "id": "cf817b2a-e7bb-4cfb-a966-ce857d71ddb5",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "toolDescription": "STEP 1: Convert a destination/place name into longitude (lon) and latitude (lat). Always call this BEFORE searching for places. Input: the destination name, e.g. 'Coorg, Karnataka, India'. Returns coordinates in the features[0].properties.lon / .lat fields.",
+        "url": "https://api.geoapify.com/v1/geocode/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $fromAI('destination', 'the destination city name to geocode', 'string') }}"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            },
+            {
+              "name": "apiKey",
+              "value": "4e1788b93af44268801ce168d0cbde77"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        7264,
+        2240
+      ],
+      "id": "f66c98c5-9ff3-43f0-8540-0874a925a076",
+      "name": "Geoapify - Geocode"
+    },
+    {
+      "parameters": {
+        "toolDescription": "STEP 2: Get tourist sights and attractions near a location. Provide 'lon' and 'lat' obtained from the Geoapify Geocode tool. Returns a 'features' array of places; use feature.properties.name for the place names. Increase the radius for longer trips.",
+        "url": "https://api.geoapify.com/v2/places",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "categories",
+              "value": "tourism.sights,tourism.attraction,natural"
+            },
+            {
+              "name": "filter",
+              "value": "={{ 'circle:' + $fromAI('lon', 'longitude from the geocode step', 'number') + ',' + $fromAI('lat', 'latitude from the geocode step', 'number') + ',' + ($fromAI('radius_meters', 'search radius in meters, default 20000', 'number') || 20000) }}"
+            },
+            {
+              "name": "bias",
+              "value": "={{ 'proximity:' + $fromAI('lon', 'longitude from the geocode step', 'number') + ',' + $fromAI('lat', 'latitude from the geocode step', 'number') }}"
+            },
+            {
+              "name": "limit",
+              "value": "40"
+            },
+            {
+              "name": "apiKey",
+              "value": "4e1788b93af44268801ce168d0cbde77"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        7472,
+        2256
+      ],
+      "id": "26c12fd1-38f7-4625-b60f-a256f2a62c38",
+      "name": "Geoapify - Places"
+    },
+    {
+      "parameters": {
+        "url": "https://dev.allmyles.com/v2.0/hotel/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "api_key",
+              "value": "5c26eb0b-1fa4"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        7680,
+        2272
+      ],
+      "id": "a7b15885-4735-4f86-87da-2af6f13a2d72",
+      "name": "Hotel"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dev.allmyles.com/v2.0/flight/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "apiKey",
+              "value": "5c26eb0b-1fa4"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        7856,
+        2336
+      ],
+      "id": "01baff96-e55e-46e8-9179-8862b6f055ab",
+      "name": "Flights"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dev.allmyles.com/v2.0/cars/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "apiKey",
+              "value": "5c26eb0b-1fa4"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        8192,
+        2336
+      ],
+      "id": "f81d252c-d22b-4d4b-8b33-a1e29c177f6b",
+      "name": "CARS"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "sessionIdType: \"customKey\" and sessionKey: \"tripshastra\""
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        7088,
+        1696
+      ],
+      "id": "26ef617b-245b-42a0-b545-2e75c2eff3b9",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Place suggestion": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Hotel Suggestion": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Flight suggestion": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Cab suggestion": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Place suggestion",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Hotel Suggestion",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Flight suggestion",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Cab suggestion",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Geoapify - Geocode": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Place suggestion",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Geoapify - Places": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Place suggestion",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hotel": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Hotel Suggestion",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flights": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Flight suggestion",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CARS": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Cab suggestion",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "07ea876b-5fde-4593-8630-8f863acb7489",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b5e58602864bfbfb1eeeb5ad22b8c53ff11c1fb16da148c3f01ef3a1df4c9ca7"
+  },
+  "id": "N7m61CeCDvlJD4VW",
+  "tags": []
+}
